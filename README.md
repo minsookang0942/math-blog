@@ -2,6 +2,8 @@
 
 경희대학교 수학과에서 배운 학부 공부들을 업로드 합니다.
 
+Blog: https://minsookang0942.github.io/math-blog/
+
 ## Algebra (대수학)
 - Linear Algebra
 - Abstract Algebra
@@ -21,5 +23,5 @@
 - Topology
 - Differential Geometry
 
-## AI Notes
-- Deep-dive notes on AI & Machine Learning
+## AI
+- Studies on AI/ML
