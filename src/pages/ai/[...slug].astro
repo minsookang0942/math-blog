@@ -1,0 +1,116 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import TableOfContents from '@/components/layout/TableOfContents.astro';
+import { mdxComponents } from '@/components/math';
+import { withBase } from '@/config/site';
+import { getAiNoteSlug, formatDate } from '@/lib/content-helpers';
+
+export async function getStaticPaths() {
+  const notes = await getCollection('ai');
+  return notes.map((note) => ({
+    params: { slug: getAiNoteSlug(note) },
+    props: { note },
+  }));
+}
+
+const { note } = Astro.props;
+const { Content, headings } = await render(note);
+
+const allNotes = (await getCollection('ai')).sort(
+  (a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf(),
+);
+const idx = allNotes.findIndex((n) => n.id === note.id);
+const prevNote = idx > 0 ? allNotes[idx - 1] : null;
+const nextNote = idx >= 0 && idx < allNotes.length - 1 ? allNotes[idx + 1] : null;
+
+const prevPage = prevNote
+  ? { title: prevNote.data.title, href: withBase(`/ai/${getAiNoteSlug(prevNote)}`) }
+  : { title: 'AI Notes', href: withBase('/ai') };
+const nextPage = nextNote
+  ? { title: nextNote.data.title, href: withBase(`/ai/${getAiNoteSlug(nextNote)}`) }
+  : null;
+---
+
+<BaseLayout
+  title={note.data.title}
+  description={note.data.summary}
+  hasToc={true}
+  prevPage={prevPage}
+  nextPage={nextPage}
+>
+  <article class="min-w-0">
+    <nav class="mb-4 flex items-center gap-1.5 text-xs" style="color: var(--ink-soft);">
+      <a href={withBase('/ai')} class="hover:underline">AI Notes</a>
+      <span>/</span>
+      <span>{note.data.category}</span>
+    </nav>
+
+    <header class="mb-7 border-b pb-5" style="border-color: var(--border);">
+      <div class="flex flex-wrap items-center gap-2 text-xs uppercase tracking-wider" style="color: var(--ink-soft);">
+        <span>{note.data.category}</span>
+        <span>·</span>
+        <span>{formatDate(note.data.updatedAt ?? note.data.publishedAt)}</span>
+      </div>
+
+      <h1
+        class="mt-2 font-serif-academic text-3xl font-bold tracking-tight sm:text-4xl"
+        style="color: var(--ink-strong);"
+      >
+        {note.data.title}
+      </h1>
+      {
+        note.data.subtitle && (
+          <p class="mt-2 text-base" style="color: var(--ink-soft);">
+            {note.data.subtitle}
+          </p>
+        )
+      }
+      <p class="mt-3 text-base leading-relaxed" style="color: var(--ink-muted);">
+        {note.data.summary}
+      </p>
+    </header>
+
+    <div class="article-prose">
+      <Content components={mdxComponents} />
+    </div>
+
+    {
+      note.data.references.length > 0 && (
+        <section class="mt-10 border-t pt-5" style="border-color: var(--border);">
+          <h2 class="font-serif-academic text-lg font-bold" style="color: var(--ink-strong);">
+            References
+          </h2>
+          <ul class="mt-2 space-y-1 text-sm" style="color: var(--ink-muted);">
+            {note.data.references.map((ref) => (
+              <li>- {ref}</li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <nav
+      class="mt-10 flex items-center justify-between gap-4 border-t pt-5 text-sm"
+      style="border-color: var(--border);"
+      aria-label="Note navigation"
+    >
+      <a href={prevPage.href} class="hover:underline" style="color: var(--ink-muted);">
+        ← {prevPage.title}
+      </a>
+      {
+        nextPage && (
+          <a href={nextPage.href} class="text-right hover:underline" style="color: var(--ink-muted);">
+            {nextPage.title} →
+          </a>
+        )
+      }
+    </nav>
+  </article>
+
+  <aside class="hidden min-[1340px]:block">
+    <div class="sticky top-18">
+      <TableOfContents headings={headings} title="Contents" />
+    </div>
+  </aside>
+</BaseLayout>

@@ -1,0 +1,79 @@
+---
+interface Heading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  headings: Heading[];
+  title?: string;
+}
+
+const { headings, title = 'On this page' } = Astro.props;
+const filtered = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+---
+
+{
+  filtered.length > 0 && (
+    <nav class="toc-nav" aria-label="Table of contents">
+      <div
+        class="mb-2.5 text-xs font-semibold uppercase tracking-wider"
+        style="color: var(--ink-soft);"
+      >
+        {title}
+      </div>
+      <ul class="space-y-1.5 border-l pl-3 text-[0.82rem]" style="border-color: var(--border);">
+        {filtered.map((h) => (
+          <li class={h.depth === 3 ? 'pl-3' : ''}>
+            <a
+              href={`#${h.slug}`}
+              data-toc-link={h.slug}
+              class="block leading-snug transition-colors hover:underline"
+              style="color: var(--ink-muted);"
+            >
+              {h.text}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+
+<script is:inline>
+  (() => {
+    const links = Array.from(document.querySelectorAll('[data-toc-link]'));
+    if (links.length === 0) return;
+
+    const map = new Map();
+    for (const link of links) {
+      const id = link.getAttribute('data-toc-link');
+      const heading = id ? document.getElementById(id) : null;
+      if (heading) map.set(heading, link);
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            for (const l of links) {
+              l.style.color = 'var(--ink-muted)';
+              l.style.fontWeight = '400';
+            }
+            const active = map.get(entry.target);
+            if (active) {
+              active.style.color = 'var(--ink-strong)';
+              active.style.fontWeight = '600';
+            }
+          }
+        }
+      },
+      { rootMargin: '-80px 0px -70% 0px', threshold: 0 },
+    );
+
+    for (const heading of map.keys()) {
+      observer.observe(heading);
+    }
+  })();
+</script>

@@ -1,0 +1,150 @@
+---
+import { getCollection } from 'astro:content';
+import { SITE, withBase } from '@/config/site';
+import { BRANCHES, getCoursesByBranch } from '@/config/curriculum';
+import { getMathNoteUrl, getAiNoteSlug } from '@/lib/content-helpers';
+
+const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/';
+const mathEntries = await getCollection('math');
+const aiEntries = (await getCollection('ai')).sort(
+  (a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf(),
+);
+
+const chaptersByCourse = new Map<string, typeof mathEntries>();
+for (const entry of mathEntries) {
+  const list = chaptersByCourse.get(entry.data.course) ?? [];
+  list.push(entry);
+  chaptersByCourse.set(entry.data.course, list);
+}
+for (const list of chaptersByCourse.values()) {
+  list.sort((a, b) => (a.data.order ?? 999) - (b.data.order ?? 999));
+}
+
+function isActivePath(targetPath: string): boolean {
+  const target = withBase(targetPath).replace(/\/$/, '') || '/';
+  return currentPath === target;
+}
+---
+
+<aside class="gb-sidebar" aria-label="Book navigation">
+  <nav class="gb-nav-scroll" aria-label="Table of Contents">
+    <a
+      href={withBase('/')}
+      class:list={['gb-nav-link font-medium', { 'is-active': isActivePath('/') }]}
+    >
+      <span>{SITE.title}</span>
+    </a>
+
+    <div class="my-2 border-t" style="border-color: var(--border);"></div>
+
+    <div class="flex items-center justify-between pr-3">
+      <div class="gb-nav-section-title">Pure Mathematics</div>
+      <a
+        href={withBase('/math')}
+        class="pt-2 text-[0.7rem] hover:underline"
+        style="color: var(--ink-soft);"
+      >
+        All
+      </a>
+    </div>
+
+    {
+      BRANCHES.map((branch) => {
+        const courses = getCoursesByBranch(branch.id);
+        return (
+          <details class="gb-branch" open>
+            <summary class="gb-nav-branch-summary">
+              <span aria-hidden="true" style="color: var(--ink-soft);">-</span>
+              <span>{branch.title}</span>
+            </summary>
+
+            <div>
+              {courses.map((course) => {
+                const coursePath = `/math/${branch.id}/${course.slug}`;
+                const chapters = chaptersByCourse.get(course.slug) ?? [];
+                return (
+                  <div>
+                    <a
+                      href={withBase(coursePath)}
+                      class:list={[
+                        'gb-nav-link gb-nav-course',
+                        { 'is-active': isActivePath(coursePath) },
+                      ]}
+                    >
+                      <span class="truncate">{course.title}</span>
+                      {chapters.length > 0 && (
+                        <span class="shrink-0 text-[0.72rem]" style="color: var(--ink-soft);">
+                          {chapters.length}
+                        </span>
+                      )}
+                    </a>
+
+                    {chapters.length > 0 && (
+                      <div>
+                        {chapters.map((ch, idx) => {
+                          const chPath = getMathNoteUrl(ch);
+                          return (
+                            <a
+                              href={withBase(chPath)}
+                              class:list={[
+                                'gb-nav-link gb-nav-chapter',
+                                { 'is-active': isActivePath(chPath) },
+                              ]}
+                              title={ch.data.title}
+                            >
+                              <span class="truncate">
+                                {ch.data.chapter ?? idx + 1}. {ch.data.title}
+                              </span>
+                            </a>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </details>
+        );
+      })
+    }
+
+    <div class="my-2 border-t" style="border-color: var(--border);"></div>
+
+    <div class="flex items-center justify-between pr-3">
+      <div class="gb-nav-section-title">AI Notes</div>
+      <a
+        href={withBase('/ai')}
+        class="pt-2 text-[0.7rem] hover:underline"
+        style="color: var(--ink-soft);"
+      >
+        All
+      </a>
+    </div>
+
+    {
+      aiEntries.length > 0 ? (
+        aiEntries.map((note) => {
+          const notePath = `/ai/${getAiNoteSlug(note)}`;
+          return (
+            <a
+              href={withBase(notePath)}
+              class:list={['gb-nav-link', { 'is-active': isActivePath(notePath) }]}
+              title={note.data.title}
+            >
+              <span class="truncate">{note.data.title}</span>
+            </a>
+          );
+        })
+      ) : (
+        <a
+          href={withBase('/ai')}
+          class:list={['gb-nav-link', { 'is-active': isActivePath('/ai') }]}
+          style="color: var(--ink-soft);"
+        >
+          <span>Overview</span>
+        </a>
+      )
+    }
+  </nav>
+</aside>

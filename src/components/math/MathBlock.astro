@@ -1,0 +1,54 @@
+---
+import { renderInlineMath } from '@/lib/inline-math';
+
+interface Props {
+  kind: 'Definition' | 'Theorem' | 'Lemma' | 'Proposition' | 'Corollary' | 'Example';
+  id?: string;
+  number?: string;
+  title?: string;
+}
+
+const { kind, id, number, title } = Astro.props;
+const titleHtml = title ? renderInlineMath(title) : undefined;
+
+const variantMap: Record<Props['kind'], string> = {
+  Definition: 'math-block--definition',
+  Theorem: 'math-block--theorem',
+  Lemma: 'math-block--lemma',
+  Proposition: 'math-block--proposition',
+  Corollary: 'math-block--corollary',
+  Example: 'math-block--example',
+};
+
+const variantClass = variantMap[kind];
+const label = number ? `${kind} ${number}` : kind;
+---
+
+<section
+  id={id}
+  class:list={['math-block', variantClass]}
+  data-math-kind={kind}
+  data-math-label={label}
+>
+  <header class="math-block__header">
+    <div class="math-block__heading">
+      <span class="math-block__kind">{label}.</span>
+      {titleHtml && <span class="math-block__title">(<Fragment set:html={titleHtml} />)</span>}
+    </div>
+    {
+      id && (
+        <a
+          href={`#${id}`}
+          class="math-block__anchor"
+          aria-label={`Link to ${label}`}
+          title={`#${id}`}
+        >
+          #
+        </a>
+      )
+    }
+  </header>
+  <div class="math-block__body">
+    <slot />
+  </div>
+</section>

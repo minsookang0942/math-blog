@@ -1,0 +1,91 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { withBase } from '@/config/site';
+import {
+  BRANCHES,
+  getCoursesByBranch,
+  LEVEL_LABELS,
+  STATUS_LABELS,
+  COURSE_MAP,
+} from '@/config/curriculum';
+
+const mathEntries = await getCollection('math');
+const chaptersByCourse = new Map<string, number>();
+for (const entry of mathEntries) {
+  chaptersByCourse.set(
+    entry.data.course,
+    (chaptersByCourse.get(entry.data.course) ?? 0) + 1,
+  );
+}
+---
+
+<BaseLayout title="Mathematics" description="Pure mathematics notes organized by branch and course.">
+  <header class="mb-8 border-b pb-5" style="border-color: var(--border);">
+    <h1 class="font-serif-academic text-3xl font-bold tracking-tight" style="color: var(--ink-strong);">
+      Mathematics
+    </h1>
+    <p class="mt-2 text-sm" style="color: var(--ink-muted);">
+      Undergraduate and self-studied graduate courses organized across four branches.
+    </p>
+  </header>
+
+  <div class="space-y-10">
+    {
+      BRANCHES.map((branch) => {
+        const courses = getCoursesByBranch(branch.id);
+        return (
+          <section>
+            <div class="mb-4 border-b pb-2" style="border-color: var(--border);">
+              <h2 class="font-serif-academic text-xl font-bold" style="color: var(--ink-strong);">
+                - {branch.title}
+              </h2>
+              <p class="mt-1 text-xs" style="color: var(--ink-muted);">
+                {branch.description}
+              </p>
+            </div>
+
+            <div class="divide-y" style="border-color: var(--border);">
+              {courses.map((course) => {
+                const count = chaptersByCourse.get(course.slug) ?? 0;
+                return (
+                  <a
+                    href={withBase(`/math/${branch.id}/${course.slug}`)}
+                    class="group block py-3.5 transition-colors"
+                    style="border-color: var(--border);"
+                  >
+                    <div class="flex flex-wrap items-baseline justify-between gap-2">
+                      <h3 class="font-serif-academic text-lg font-semibold group-hover:underline" style="color: var(--ink-strong);">
+                        {course.title}
+                      </h3>
+                      <div class="flex items-center gap-3 text-xs" style="color: var(--ink-soft);">
+                        <span>{LEVEL_LABELS[course.level]}</span>
+                        <span>·</span>
+                        <span>
+                          {count > 0
+                            ? `${count} ${count === 1 ? 'chapter' : 'chapters'}`
+                            : STATUS_LABELS[course.status]}
+                        </span>
+                      </div>
+                    </div>
+                    <p class="mt-1 text-sm" style="color: var(--ink-muted);">
+                      {course.description}
+                    </p>
+                    {course.prerequisites && course.prerequisites.length > 0 && (
+                      <div class="mt-1.5 text-xs" style="color: var(--ink-soft);">
+                        Prerequisites:{' '}
+                        {course.prerequisites
+                          .map((p) => COURSE_MAP[p]?.title ?? p)
+                          .join(', ')}
+                      </div>
+                    )}
+                  </a>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })
+    }
+  </div>
+</BaseLayout>

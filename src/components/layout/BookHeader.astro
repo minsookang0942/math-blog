@@ -1,0 +1,77 @@
+---
+import { SITE } from '@/config/site';
+
+interface Props {
+  pageTitle?: string;
+}
+
+const { pageTitle = SITE.title } = Astro.props;
+---
+
+<header class="gb-header" id="gb-header">
+  <div class="flex items-center">
+    <button
+      id="gb-toggle-sidebar"
+      type="button"
+      class="gb-icon-btn"
+      aria-label="Toggle sidebar"
+      title="Toggle sidebar (S)"
+    >
+      <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <line x1="3" y1="6" x2="21" y2="6" />
+        <line x1="3" y1="12" x2="21" y2="12" />
+        <line x1="3" y1="18" x2="21" y2="18" />
+      </svg>
+    </button>
+  </div>
+
+  <a
+    href="#top"
+    class="min-w-0 flex-1 truncate text-center text-sm font-normal no-underline"
+    style="color: var(--ink-soft);"
+    title="Back to top"
+  >
+    {pageTitle}
+  </a>
+
+  <!-- Balanced spacer to keep title centered -->
+  <div class="w-[34px]" aria-hidden="true"></div>
+</header>
+
+<script is:inline>
+  (() => {
+    const root = document.documentElement;
+    const header = document.getElementById('gb-header');
+    const toggleBtn = document.getElementById('gb-toggle-sidebar');
+    const backdrop = document.getElementById('gb-backdrop');
+
+    window.addEventListener(
+      'scroll',
+      () => {
+        header?.classList.toggle('is-scrolled', window.scrollY > 8);
+      },
+      { passive: true },
+    );
+
+    function toggleSidebar() {
+      if (window.innerWidth < 1024) {
+        root.classList.toggle('sidebar-mobile-open');
+      } else {
+        const collapsed = root.classList.toggle('sidebar-collapsed');
+        localStorage.setItem('sidebar-collapsed', collapsed ? '1' : '0');
+      }
+    }
+
+    toggleBtn?.addEventListener('click', toggleSidebar);
+    backdrop?.addEventListener('click', () => root.classList.remove('sidebar-mobile-open'));
+
+    document.addEventListener('keydown', (e) => {
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 's' || e.key === 'S') {
+        e.preventDefault();
+        toggleSidebar();
+      }
+    });
+  })();
+</script>

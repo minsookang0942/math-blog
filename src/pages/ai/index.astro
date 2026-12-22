@@ -1,0 +1,56 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { withBase } from '@/config/site';
+import { getAiNoteSlug, formatDate } from '@/lib/content-helpers';
+
+const notes = (await getCollection('ai')).sort(
+  (a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf(),
+);
+---
+
+<BaseLayout title="AI Notes" description="Long-form notes on machine learning and AI topics.">
+  <header class="mb-8 border-b pb-5" style="border-color: var(--border);">
+    <h1 class="font-serif-academic text-3xl font-bold tracking-tight" style="color: var(--ink-strong);">
+      AI Notes
+    </h1>
+    <p class="mt-2 text-sm" style="color: var(--ink-muted);">
+      Long-form thematic notes on reinforcement learning, generative models, and mathematical foundations of AI.
+    </p>
+  </header>
+
+  {
+    notes.length > 0 ? (
+      <div class="divide-y border-b" style="border-color: var(--border);">
+        {notes.map((note) => (
+          <a
+            href={withBase(`/ai/${getAiNoteSlug(note)}`)}
+            class="group block py-5"
+            style="border-color: var(--border);"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs" style="color: var(--ink-soft);">
+              <span>{note.data.category}</span>
+              <span>{formatDate(note.data.updatedAt ?? note.data.publishedAt)}</span>
+            </div>
+
+            <h2 class="mt-1.5 font-serif-academic text-xl font-bold group-hover:underline" style="color: var(--ink-strong);">
+              {note.data.title}
+            </h2>
+            {note.data.subtitle && (
+              <p class="mt-1 text-sm" style="color: var(--ink-soft);">
+                {note.data.subtitle}
+              </p>
+            )}
+            <p class="mt-2 text-sm leading-relaxed" style="color: var(--ink-muted);">
+              {note.data.summary}
+            </p>
+          </a>
+        ))}
+      </div>
+    ) : (
+      <p class="py-6 text-sm" style="color: var(--ink-muted);">
+        No AI notes yet.
+      </p>
+    )
+  }
+</BaseLayout>

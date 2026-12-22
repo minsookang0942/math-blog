@@ -1,0 +1,5 @@
+---
+import MathBlock from './MathBlock.astro';
+interface Props { id?: string; number?: string; title?: string; }
+---
+<MathBlock kind="Example" {...Astro.props}><slot /></MathBlock>

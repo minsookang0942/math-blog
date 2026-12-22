@@ -1,0 +1,155 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { withBase } from '@/config/site';
+import {
+  BRANCH_MAP,
+  COURSES,
+  COURSE_MAP,
+  LEVEL_LABELS,
+  STATUS_LABELS,
+} from '@/config/curriculum';
+import { getMathNoteUrl, formatDate } from '@/lib/content-helpers';
+
+export async function getStaticPaths() {
+  return COURSES.map((course) => ({
+    params: { branch: course.branch, course: course.slug },
+    props: { course },
+  }));
+}
+
+const { course } = Astro.props;
+const branch = BRANCH_MAP[course.branch];
+
+const chapters = (await getCollection('math', (e) => e.data.course === course.slug)).sort(
+  (a, b) => (a.data.order ?? 999) - (b.data.order ?? 999),
+);
+
+const firstChapter = chapters[0]
+  ? { title: chapters[0].data.title, href: withBase(getMathNoteUrl(chapters[0])) }
+  : null;
+---
+
+<BaseLayout
+  title={course.title}
+  description={course.description}
+  prevPage={{ title: 'Mathematics', href: withBase('/math') }}
+  nextPage={firstChapter}
+>
+  <nav class="mb-4 flex flex-wrap items-center gap-1.5 text-xs" style="color: var(--ink-soft);">
+    <a href={withBase('/math')} class="hover:underline">Mathematics</a>
+    <span>/</span>
+    <span>{branch.title}</span>
+    <span>/</span>
+    <span style="color: var(--ink-strong);">{course.title}</span>
+  </nav>
+
+  <header class="border-b pb-6" style="border-color: var(--border);">
+    <div class="flex flex-wrap items-center gap-2 text-xs" style="color: var(--ink-soft);">
+      <span>{branch.title}</span>
+      <span>·</span>
+      <span>{LEVEL_LABELS[course.level]}</span>
+      <span>·</span>
+      <span>{STATUS_LABELS[course.status]}</span>
+    </div>
+
+    <h1 class="mt-2 font-serif-academic text-3xl font-bold tracking-tight" style="color: var(--ink-strong);">
+      {course.title}
+    </h1>
+    <p class="mt-2 text-sm leading-relaxed sm:text-base" style="color: var(--ink-muted);">
+      {course.description}
+    </p>
+
+    {
+      ((course.prerequisites && course.prerequisites.length > 0) ||
+        (course.textbooks && course.textbooks.length > 0)) && (
+        <div class="mt-5 grid gap-4 border-t pt-4 text-xs sm:grid-cols-2" style="border-color: var(--border);">
+          {course.prerequisites && course.prerequisites.length > 0 && (
+            <div>
+              <div class="mb-1 font-semibold uppercase tracking-wider" style="color: var(--ink-soft);">
+                Prerequisites
+              </div>
+              <div class="flex flex-wrap gap-x-3 gap-y-1" style="color: var(--ink-muted);">
+                {course.prerequisites.map((slug) => {
+                  const prereq = COURSE_MAP[slug];
+                  return prereq ? (
+                    <a
+                      href={withBase(`/math/${prereq.branch}/${prereq.slug}`)}
+                      class="underline decoration-dotted underline-offset-2 hover:decoration-solid"
+                      style="color: var(--ink);"
+                    >
+                      {prereq.title}
+                    </a>
+                  ) : (
+                    <span>{slug}</span>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {course.textbooks && course.textbooks.length > 0 && (
+            <div>
+              <div class="mb-1 font-semibold uppercase tracking-wider" style="color: var(--ink-soft);">
+                References
+              </div>
+              <ul class="space-y-0.5" style="color: var(--ink-muted);">
+                {course.textbooks.map((book) => (
+                  <li>- {book}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )
+    }
+  </header>
+
+  <section class="mt-8">
+    <div class="mb-4 flex items-baseline justify-between">
+      <h2 class="font-serif-academic text-xl font-bold" style="color: var(--ink-strong);">
+        Chapters
+      </h2>
+      <span class="text-xs" style="color: var(--ink-soft);">
+        {chapters.length} {chapters.length === 1 ? 'chapter' : 'chapters'}
+      </span>
+    </div>
+
+    {
+      chapters.length > 0 ? (
+        <div class="divide-y border-t border-b" style="border-color: var(--border);">
+          {chapters.map((ch, idx) => (
+            <a
+              href={withBase(getMathNoteUrl(ch))}
+              class="group flex items-baseline justify-between gap-4 py-3.5"
+              style="border-color: var(--border);"
+            >
+              <div class="min-w-0">
+                <div class="font-medium group-hover:underline" style="color: var(--ink-strong);">
+                  <span class="mr-2 font-serif-academic" style="color: var(--ink-soft);">
+                    {ch.data.chapter ?? idx + 1}.
+                  </span>
+                  {ch.data.title}
+                </div>
+                {ch.data.summary && (
+                  <p class="mt-1 text-sm" style="color: var(--ink-muted);">
+                    {ch.data.summary}
+                  </p>
+                )}
+              </div>
+              {ch.data.updatedAt && (
+                <span class="shrink-0 text-xs" style="color: var(--ink-soft);">
+                  {formatDate(ch.data.updatedAt)}
+                </span>
+              )}
+            </a>
+          ))}
+        </div>
+      ) : (
+        <p class="py-6 text-sm" style="color: var(--ink-muted);">
+          No chapters yet. Add <code>src/content/math/{course.branch}/{course.slug}/01-chapter.mdx</code> to start writing.
+        </p>
+      )
+    }
+  </section>
+</BaseLayout>

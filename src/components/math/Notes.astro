@@ -1,0 +1,14 @@
+---
+interface Props {
+  title?: string;
+}
+
+const { title = 'Notes' } = Astro.props;
+---
+
+<aside class="notes-box">
+  <div class="notes-box__header">{title}</div>
+  <div class="notes-box__body">
+    <slot />
+  </div>
+</aside>

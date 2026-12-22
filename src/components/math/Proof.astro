@@ -1,0 +1,32 @@
+---
+interface Props {
+  title?: string;
+  collapsible?: boolean;
+  open?: boolean;
+}
+
+const { title = 'Proof', collapsible = false, open = true } = Astro.props;
+---
+
+{
+  collapsible ? (
+    <details class="math-proof math-proof--collapsible" open={open}>
+      <summary class="math-proof__summary">
+        <span class="math-proof__caret" aria-hidden="true">▸</span>
+        <span class="math-proof__title">{title}.</span>
+      </summary>
+      <div class="math-proof__body">
+        <slot />
+        <div class="math-proof__qed" aria-label="Q.E.D.">□</div>
+      </div>
+    </details>
+  ) : (
+    <div class="math-proof">
+      <div class="math-proof__label">{title}.</div>
+      <div class="math-proof__body">
+        <slot />
+        <div class="math-proof__qed" aria-label="Q.E.D.">□</div>
+      </div>
+    </div>
+  )
+}
