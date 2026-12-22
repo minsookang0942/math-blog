@@ -2,13 +2,7 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { withBase } from '@/config/site';
-import {
-  BRANCH_MAP,
-  COURSES,
-  COURSE_MAP,
-  LEVEL_LABELS,
-  STATUS_LABELS,
-} from '@/config/curriculum';
+import { BRANCH_MAP, COURSES } from '@/config/curriculum';
 import { getMathNoteUrl, formatDate } from '@/lib/content-helpers';
 
 export async function getStaticPaths() {
@@ -32,7 +26,7 @@ const firstChapter = chapters[0]
 
 <BaseLayout
   title={course.title}
-  description={course.description}
+  description={course.title}
   prevPage={{ title: 'Mathematics', href: withBase('/math') }}
   nextPage={firstChapter}
 >
@@ -44,65 +38,10 @@ const firstChapter = chapters[0]
     <span style="color: var(--ink-strong);">{course.title}</span>
   </nav>
 
-  <header class="border-b pb-6" style="border-color: var(--border);">
-    <div class="flex flex-wrap items-center gap-2 text-xs" style="color: var(--ink-soft);">
-      <span>{branch.title}</span>
-      <span>·</span>
-      <span>{LEVEL_LABELS[course.level]}</span>
-      <span>·</span>
-      <span>{STATUS_LABELS[course.status]}</span>
-    </div>
-
-    <h1 class="mt-2 font-serif-academic text-3xl font-bold tracking-tight" style="color: var(--ink-strong);">
+  <header class="border-b pb-5" style="border-color: var(--border);">
+    <h1 class="font-serif-academic text-3xl font-bold tracking-tight" style="color: var(--ink-strong);">
       {course.title}
     </h1>
-    <p class="mt-2 text-sm leading-relaxed sm:text-base" style="color: var(--ink-muted);">
-      {course.description}
-    </p>
-
-    {
-      ((course.prerequisites && course.prerequisites.length > 0) ||
-        (course.textbooks && course.textbooks.length > 0)) && (
-        <div class="mt-5 grid gap-4 border-t pt-4 text-xs sm:grid-cols-2" style="border-color: var(--border);">
-          {course.prerequisites && course.prerequisites.length > 0 && (
-            <div>
-              <div class="mb-1 font-semibold uppercase tracking-wider" style="color: var(--ink-soft);">
-                Prerequisites
-              </div>
-              <div class="flex flex-wrap gap-x-3 gap-y-1" style="color: var(--ink-muted);">
-                {course.prerequisites.map((slug) => {
-                  const prereq = COURSE_MAP[slug];
-                  return prereq ? (
-                    <a
-                      href={withBase(`/math/${prereq.branch}/${prereq.slug}`)}
-                      class="underline decoration-dotted underline-offset-2 hover:decoration-solid"
-                      style="color: var(--ink);"
-                    >
-                      {prereq.title}
-                    </a>
-                  ) : (
-                    <span>{slug}</span>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {course.textbooks && course.textbooks.length > 0 && (
-            <div>
-              <div class="mb-1 font-semibold uppercase tracking-wider" style="color: var(--ink-soft);">
-                References
-              </div>
-              <ul class="space-y-0.5" style="color: var(--ink-muted);">
-                {course.textbooks.map((book) => (
-                  <li>- {book}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      )
-    }
   </header>
 
   <section class="mt-8">
@@ -110,9 +49,11 @@ const firstChapter = chapters[0]
       <h2 class="font-serif-academic text-xl font-bold" style="color: var(--ink-strong);">
         Chapters
       </h2>
-      <span class="text-xs" style="color: var(--ink-soft);">
-        {chapters.length} {chapters.length === 1 ? 'chapter' : 'chapters'}
-      </span>
+      {chapters.length > 0 && (
+        <span class="text-xs" style="color: var(--ink-soft);">
+          {chapters.length} {chapters.length === 1 ? 'chapter' : 'chapters'}
+        </span>
+      )}
     </div>
 
     {
@@ -146,8 +87,8 @@ const firstChapter = chapters[0]
           ))}
         </div>
       ) : (
-        <p class="py-6 text-sm" style="color: var(--ink-muted);">
-          No chapters yet. Add <code>src/content/math/{course.branch}/{course.slug}/01-chapter.mdx</code> to start writing.
+        <p class="py-4 text-sm" style="color: var(--ink-muted);">
+          No chapters yet.
         </p>
       )
     }

@@ -54,7 +54,7 @@ const chapterRefs = getAllMathRefs().filter((r) =>
 
 <BaseLayout
   title={`${entry.data.title} · ${course?.title ?? entry.data.course}`}
-  description={entry.data.summary ?? course?.description}
+  description={entry.data.summary ?? course?.title}
   hasToc={true}
   prevPage={prevPage}
   nextPage={nextPage}
